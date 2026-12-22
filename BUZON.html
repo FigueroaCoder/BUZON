@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Correo del Polo Norte</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--g:#c9a96a;--n:#0d1f1a;--i:#f6f1e7}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--n);color:var(--i);font:15px/1.7 Inter,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.15;margin:0}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:1}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px 6%;border-bottom:1px solid #c9a96a44}.up{letter-spacing:.28em;text-transform:uppercase;font-size:11px;color:var(--g)}
+button{font:600 12px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;background:var(--g);color:var(--n);border:1px solid var(--g);padding:12px 24px;cursor:pointer;transition:.3s}button:hover{background:transparent;color:var(--g)}button:disabled{opacity:.35;cursor:default}
+header{text-align:center;padding:80px 20px 0}h1{font-size:clamp(38px,7vw,74px);margin:12px auto;max-width:800px}header svg{display:block;width:100%;height:170px;margin-top:40px}
+main{background:var(--i);color:#22302b;padding:70px 20px}.wrap{max-width:640px;margin:auto;animation:in .8s both}@keyframes in{from{opacity:0;transform:translateY(24px)}}
+h2{font-size:38px;margin-bottom:8px}
+.drop{display:block;text-align:center;border:1px solid var(--g);outline:1px solid #c9a96a66;outline-offset:6px;padding:46px 20px;margin:28px 0;cursor:pointer;background:#fffcf5;transition:.3s;overflow-wrap:anywhere}.drop:hover,.drop.over{background:#fff;box-shadow:0 18px 40px #0d1f1a1f;transform:translateY(-3px)}
+input.t{width:100%;border:0;border-bottom:1px solid #9a8c6d;background:none;padding:12px 0;margin-bottom:26px;font:inherit}
+.clock{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #c9a96a;margin:24px 0;text-align:center}.clock div{padding:14px 2px}.clock b{display:block;font:600 34px "Cormorant Garamond",Georgia,serif}.clock span{font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+ol{list-style:none;padding:0}li{position:relative;padding:0 0 26px 36px;opacity:.4}li:before{content:"";position:absolute;left:3px;top:7px;width:9px;height:9px;border:1px solid #8a7445;transform:rotate(45deg);background:var(--i)}li:after{content:"";position:absolute;left:8px;top:22px;bottom:2px;width:1px;background:#c9a96a}li:last-child:after{display:none}li.ok{opacity:1}li.ok:before{background:#8a7445}li.now:before{animation:p 1.8s infinite}@keyframes p{50%{box-shadow:0 0 0 8px #c9a96a55}}small{display:block;opacity:.7}
+footer{text-align:center;padding:36px}
+.ov{position:fixed;inset:0;z-index:5;background:#081310f2;display:none;place-content:center;text-align:center;overflow:auto;padding:20px}
+#env{width:190px;height:124px;margin:0 auto 40px;background:var(--i);position:relative;animation:fly 4.2s cubic-bezier(.6,0,.3,1) forwards}#env:before{content:"";position:absolute;inset:0;background:#e5dcc8;clip-path:polygon(0 0,100% 0,50% 60%)}#env:after{content:"PN";position:absolute;left:74px;top:52px;width:42px;height:42px;border-radius:50%;background:#7c1f2b;color:var(--g);font:600 15px/42px Georgia}
+@keyframes fly{0%{opacity:0;transform:translateY(60px)}20%,55%{opacity:1;transform:none}100%{opacity:0;transform:translate(60vw,-60vh) rotate(-14deg) scale(.2)}}
+.panel{background:var(--i);color:#22302b;padding:30px;width:min(620px,92vw);text-align:left}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #d8ccb0;padding:12px 0}.row span{flex:1;min-width:180px;overflow-wrap:anywhere}
+</style></head><body><canvas id="sn"></canvas>
+<nav><div class="up" id="brand">Correo del Polo Norte</div><button id="snd">Sonido activado</button></nav>
+<header><div class="up">Temporada navideña</div><h1>Cartas que viajan hasta el Polo Norte</h1><p>Deposite su carta y siga cada etapa de su recorrido hasta la mañana de Navidad.</p><svg id="forest" viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></header>
+<main><div class="wrap" id="app"></div></main>
+<footer class="up">Con ilusión, cada diciembre <span id="secret">✦</span></footer>
+<div class="ov" id="fly"><div id="env"></div><h2>Enviando al Polo Norte</h2></div>
+<div class="ov" id="adm"><div class="panel"><button id="x">Cerrar</button><div id="admin"></div></div></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let letters=[],db,file,mute=0,ac,sim=null,last=0,writing=false;
+function tone(f,d=1,at=0){if(mute)return;ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const chime=()=>[659,831,988,1319].forEach((f,i)=>tone(f,1.6,i*.18));
+/* almacén local: nada sale de este equipo */
+const tx=(m,fn)=>new Promise((ok,no)=>{if(!db)return ok();const t=db.transaction('c',m),r=fn(t.objectStore('c'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+/* rastreo compartido: los datos viajan dentro del enlace, no en un servidor */
+let sh=null;try{const d=JSON.parse(decodeURIComponent(location.hash.slice(3)));if(location.hash.startsWith('#r=')&&d.id&&d.sent>0)sh={id:String(d.id),who:String(d.who),name:String(d.name),sent:+d.sent}}catch(e){}
+const cur=()=>sh||letters.at(-1),unshare=()=>{sh=null;history.replaceState(null,'',location.pathname+location.search)};
+addEventListener('hashchange',()=>location.reload());
+async function share(){const {id,who,name,sent}=cur(),u=location.href.split('#')[0]+'#r='+encodeURIComponent(JSON.stringify({id,who,name,sent}));try{await navigator.clipboard.writeText(u);$('share').textContent='Enlace copiado'}catch(e){prompt('Copie este enlace:',u)}}
+function steps(l){const s=l.sent,S=new Date(s),y=S.getFullYear()+(S.getMonth()==11&&S.getDate()>25),d=n=>+new Date(y,11,n,n==25?0:9);let p=s;
+ return [['Carta recibida',s],['Sellada en la oficina postal',s+2e4],['En camino al Polo Norte',s+6e4],['Llegada al Polo Norte',d(23)],['En proceso de validación',d(24)],['Entregada a Santa Claus',d(25)]].map(([n,t],i)=>{p=i?Math.max(t,p+15000):t;return [n,p]})}
+function form(){writing=true;file=null;$('app').innerHTML=`<div class="up" style="color:#8a7445">El buzón</div><h2>Deposite su carta</h2><p>Se aceptan archivos PDF, Word y PowerPoint.</p><label class="drop" id="dl"><b id="fn">Arrastre su archivo o haga clic para elegirlo</b><input type="file" id="f" hidden accept=".pdf,.doc,.docx,.ppt,.pptx"></label><input class="t" id="who" placeholder="Nombre del remitente" maxlength="40"><button id="go" disabled>Enviar al Polo Norte</button>${letters.length?' <button id="back">Ver mi rastreo</button>':''}`;
+ $('f').onchange=e=>pick(e.target.files[0]);$('go').onclick=send;if($('back'))$('back').onclick=()=>{writing=false;last=0;track()};
+ ['dragover','dragleave','drop'].forEach(t=>$('dl').addEventListener(t,e=>{e.preventDefault();$('dl').classList.toggle('over',t=='dragover');if(t=='drop')pick(e.dataTransfer.files[0])}))}
+function pick(f){if(!f)return;const ok=/\.(pdf|docx?|pptx?)$/i.test(f.name);file=ok?f:null;$('fn').textContent=ok?f.name:'Solo se aceptan PDF, Word o PowerPoint';$('go').disabled=!ok;tone(ok?988:220,.6)}
+async function send(){$('go').disabled=true;const l={id:'PN-'+Date.now().toString(36).toUpperCase(),who:$('who').value.trim()||'Anónimo',name:file.name,sent:Date.now(),blob:file};
+ $('fly').style.display='grid';[392,494,587,784,988].forEach((f,i)=>tone(f,1.2,i*.5));
+ try{await tx('readwrite',s=>s.put(l))}catch(e){alert('La carta se mostrará, pero el navegador no pudo guardarla.')}
+ letters.push(l);unshare();setTimeout(()=>{$('fly').style.display='none';writing=false;last=0;chime();track();$('app').scrollIntoView()},4200)}
+function track(){if(writing||!cur())return;const l=cur(),S=steps(l),now=sim??Date.now(),n=S.filter(x=>x[1]<=now).length||1;if(n===last)return;if(last&&n>last)chime();last=n;
+ const fm=t=>new Date(t).toLocaleString('es-MX',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+ $('app').innerHTML=`<div class="up" style="color:#8a7445">Guía ${l.id}</div><h2>${S[n-1][0]}</h2><p>Su carta ya fue enviada.<small>${esc(l.who)} · ${esc(l.name)}</small></p><div class="clock" id="clock"></div><ol>${S.map((x,i)=>`<li class="${i<n?'ok':''} ${i==n-1?'now':''}"><b>${x[0]}</b><small>${i<n?'':'Estimado: '}${fm(x[1])}</small></li>`).join('')}</ol><button id="share">Compartir rastreo</button> <button id="new">Enviar otra carta</button>`;
+ $('share').onclick=share;
+ $('new').onclick=()=>{sim=null;unshare();form()};clock()}
+function clock(){const c=$('clock');if(!c||writing)return;const end=steps(cur())[5][1],s=Math.max(0,Math.ceil((end-(sim??Date.now()))/1000));
+ c.innerHTML=[[s/86400|0,'días'],[s%86400/3600|0,'horas'],[s%3600/60|0,'min'],[s%60,'seg']].map(([v,t])=>`<div><b>${String(v).padStart(2,'0')}</b><span>${s?t:'entregada'}</span></div>`).join('')}
+function admin(){$('adm').style.display='grid';chime();const A=$('admin');A.innerHTML=`<h2>Archivo de cartas</h2><p>${letters.length} carta(s) guardadas en este equipo.</p><p>Vista previa: ${[23,24,25].map(d=>`<button data-d="${d}">${d} dic</button>`).join(' ')} <button data-d="0">Hoy</button></p>`;
+ A.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;sim=d&&cur()?steps(cur())[d-20][1]:null;writing=false;last=0;$('adm').style.display='none';track();$('app').scrollIntoView()});
+ [...letters].reverse().forEach(l=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<span><b>${esc(l.who)}</b><small>${esc(l.name)} · ${new Date(l.sent).toLocaleString('es-MX')}</small></span><button>Descargar</button><button>Borrar</button>`;const [d,x]=r.querySelectorAll('button');
+  d.onclick=()=>{const u=URL.createObjectURL(l.blob),a=document.createElement('a');a.href=u;a.download=l.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+  x.onclick=async()=>{if(!confirm('¿Borrar esta carta?'))return;await tx('readwrite',s=>s.delete(l.id));letters=letters.filter(k=>k!==l);if(!letters.length)form();else{last=0;track()}admin()};A.append(r)})}
+let rs=[],taps=[];const three=a=>[...a.filter(t=>Date.now()-t<1500),Date.now()];
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;rs=e.key.toLowerCase()=='r'?three(rs):[];if(rs.length>2){rs=[];admin()}});
+$('secret').onclick=()=>{taps=three(taps);if(taps.length>2){taps=[];admin()}};$('x').onclick=()=>$('adm').style.display='none';
+$('snd').onclick=()=>{mute^=1;$('snd').textContent=mute?'Sonido apagado':'Sonido activado'};
+$('forest').innerHTML='<circle cx="930" cy="35" r="22" fill="#f6f1e7"/>'+Array.from({length:60},(_,i)=>{const x=i*21,h=40+(i*47%83);return `<path d="M${x} ${170-h}l18 ${h}h-36z" fill="${i%3?'#1b3a2f':'#24493b'}"/>`}).join('')+'<path d="M0 165Q300 140 600 160T1200 150V170H0Z" fill="#f6f1e7"/>';
+const c=$('sn'),g=c.getContext('2d'),F=Array.from({length:70},()=>[Math.random(),Math.random(),Math.random()*1.8+.5]);
+(function snow(){c.width=innerWidth;c.height=innerHeight;g.fillStyle='#d9cfb8aa';F.forEach(f=>{f[1]=(f[1]+f[2]/3000)%1;g.beginPath();g.arc(f[0]*c.width+Math.sin(f[1]*15)*14,f[1]*c.height,f[2],0,7);g.fill()});requestAnimationFrame(snow)})();
+function start(){letters.sort((a,b)=>a.sent-b.sent);cur()?track():form();setInterval(()=>{track();clock()},1000)}
+try{const o=indexedDB.open('correoPoloNorte',1);o.onupgradeneeded=()=>o.result.createObjectStore('c',{keyPath:'id'});o.onsuccess=async()=>{db=o.result;letters=await tx('readonly',s=>s.getAll());start()};o.onerror=start}catch(e){start()}
+</script></body></html>
