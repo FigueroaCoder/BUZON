@@ -11,7 +11,7 @@ main{background:var(--i);color:#22302b;padding:70px 20px}.wrap{max-width:640px;m
 h2{font-size:38px;margin-bottom:8px}
 .drop{display:block;text-align:center;border:1px solid var(--g);outline:1px solid #c9a96a66;outline-offset:6px;padding:46px 20px;margin:28px 0;cursor:pointer;background:#fffcf5;transition:.3s;overflow-wrap:anywhere}.drop:hover,.drop.over{background:#fff;box-shadow:0 18px 40px #0d1f1a1f;transform:translateY(-3px)}
 input.t{width:100%;border:0;border-bottom:1px solid #9a8c6d;background:none;padding:12px 0;margin-bottom:26px;font:inherit}
-.clock{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #c9a96a;margin:24px 0;text-align:center}.clock div{padding:14px 2px}.clock b{display:block;font:600 34px "Cormorant Garamond",Georgia,serif}.clock span{font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.ind{border:1px solid #c9a96a;outline:1px solid #c9a96a66;outline-offset:6px;background:#fffcf5;padding:22px;margin:28px 0 36px;font-size:17px}.ind h3{font-size:28px;margin-bottom:6px}.ind p{margin:10px 0}
 ol{list-style:none;padding:0}li{position:relative;padding:0 0 26px 36px;opacity:.4}li:before{content:"";position:absolute;left:3px;top:7px;width:9px;height:9px;border:1px solid #8a7445;transform:rotate(45deg);background:var(--i)}li:after{content:"";position:absolute;left:8px;top:22px;bottom:2px;width:1px;background:#c9a96a}li:last-child:after{display:none}li.ok{opacity:1}li.ok:before{background:#8a7445}li.now:before{animation:p 1.8s infinite}@keyframes p{50%{box-shadow:0 0 0 8px #c9a96a55}}small{display:block;opacity:.7}
 footer{text-align:center;padding:36px}
 .ov{position:fixed;inset:0;z-index:5;background:#081310f2;display:none;place-content:center;text-align:center;overflow:auto;padding:20px}
@@ -27,7 +27,7 @@ footer{text-align:center;padding:36px}
 <div class="ov" id="adm"><div class="panel"><button id="x">Cerrar</button><div id="admin"></div></div></div>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-let letters=[],db,file,mute=0,ac,sim=null,last=0,writing=false;
+let letters=[],db,file,mute=0,ac,last=0,writing=false;
 function tone(f,d=1,at=0){if(mute)return;ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const chime=()=>[659,831,988,1319].forEach((f,i)=>tone(f,1.6,i*.18));
 /* almacén local: nada sale de este equipo */
@@ -47,15 +47,12 @@ async function send(){$('go').disabled=true;const l={id:'PN-'+Date.now().toStrin
  $('fly').style.display='grid';[392,494,587,784,988].forEach((f,i)=>tone(f,1.2,i*.5));
  try{await tx('readwrite',s=>s.put(l))}catch(e){alert('La carta se mostrará, pero el navegador no pudo guardarla.')}
  letters.push(l);unshare();setTimeout(()=>{$('fly').style.display='none';writing=false;last=0;chime();track();$('app').scrollIntoView()},4200)}
-function track(){if(writing||!cur())return;const l=cur(),S=steps(l),now=sim??Date.now(),n=S.filter(x=>x[1]<=now).length||1;if(n===last)return;if(last&&n>last)chime();last=n;
+function track(){if(writing||!cur())return;const l=cur(),S=steps(l),now=sim??Date.now(),n=S.length;if(n===last)return;if(last&&n>last)chime();last=n;
  const fm=t=>new Date(t).toLocaleString('es-MX',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
- $('app').innerHTML=`<div class="up" style="color:#8a7445">Guía ${l.id}</div><h2>${S[n-1][0]}</h2><p>Su carta ya fue enviada.<small>${esc(l.who)} · ${esc(l.name)}</small></p><div class="clock" id="clock"></div><ol>${S.map((x,i)=>`<li class="${i<n?'ok':''} ${i==n-1?'now':''}"><b>${x[0]}</b><small>${i<n?'':'Estimado: '}${fm(x[1])}</small></li>`).join('')}</ol><button id="share">Compartir rastreo</button> <button id="new">Enviar otra carta</button>`;
+ $('app').innerHTML=`<div class="up" style="color:#8a7445">Guía ${l.id}</div><h2>Entregada</h2><p>Su carta ya fue entregada a Santa Claus.<small>${esc(l.who)} · ${esc(l.name)}</small></p><div class="ind"><h3>Siguientes indicaciones</h3><p><b>1.</b> Inicie con los que dicen <b>Areli</b>.</p><p><b>2.</b> Después, decida entre los <b>ABC</b>, empezando por <b>1ABC</b>, o los <b>Areli con números</b>, en sucesión según corresponda.</p><p><b>3.</b> Al final, abra el de <b>Areli Final</b>.</p></div><ol>${S.map((x,i)=>`<li class="${i<n?'ok':''} ${i==n-1?'now':''}"><b>${x[0]}</b><small>${x[1]<=now?fm(x[1]):'Completado'}</small></li>`).join('')}</ol><button id="share">Compartir rastreo</button> <button id="new">Enviar otra carta</button>`;
  $('share').onclick=share;
- $('new').onclick=()=>{sim=null;unshare();form()};clock()}
-function clock(){const c=$('clock');if(!c||writing)return;const end=steps(cur())[5][1],s=Math.max(0,Math.ceil((end-(sim??Date.now()))/1000));
- c.innerHTML=[[s/86400|0,'días'],[s%86400/3600|0,'horas'],[s%3600/60|0,'min'],[s%60,'seg']].map(([v,t])=>`<div><b>${String(v).padStart(2,'0')}</b><span>${s?t:'entregada'}</span></div>`).join('')}
-function admin(){$('adm').style.display='grid';chime();const A=$('admin');A.innerHTML=`<h2>Archivo de cartas</h2><p>${letters.length} carta(s) guardadas en este equipo.</p><p>Vista previa: ${[23,24,25].map(d=>`<button data-d="${d}">${d} dic</button>`).join(' ')} <button data-d="0">Hoy</button></p>`;
- A.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;sim=d&&cur()?steps(cur())[d-20][1]:null;writing=false;last=0;$('adm').style.display='none';track();$('app').scrollIntoView()});
+ $('new').onclick=()=>{unshare();form()}}
+function admin(){$('adm').style.display='grid';chime();const A=$('admin');A.innerHTML=`<h2>Archivo de cartas</h2><p>${letters.length} carta(s) guardadas en este equipo.</p>`;
  [...letters].reverse().forEach(l=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<span><b>${esc(l.who)}</b><small>${esc(l.name)} · ${new Date(l.sent).toLocaleString('es-MX')}</small></span><button>Descargar</button><button>Borrar</button>`;const [d,x]=r.querySelectorAll('button');
   d.onclick=()=>{const u=URL.createObjectURL(l.blob),a=document.createElement('a');a.href=u;a.download=l.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
   x.onclick=async()=>{if(!confirm('¿Borrar esta carta?'))return;await tx('readwrite',s=>s.delete(l.id));letters=letters.filter(k=>k!==l);if(!letters.length)form();else{last=0;track()}admin()};A.append(r)})}
@@ -66,6 +63,6 @@ $('snd').onclick=()=>{mute^=1;$('snd').textContent=mute?'Sonido apagado':'Sonido
 $('forest').innerHTML='<circle cx="930" cy="35" r="22" fill="#f6f1e7"/>'+Array.from({length:60},(_,i)=>{const x=i*21,h=40+(i*47%83);return `<path d="M${x} ${170-h}l18 ${h}h-36z" fill="${i%3?'#1b3a2f':'#24493b'}"/>`}).join('')+'<path d="M0 165Q300 140 600 160T1200 150V170H0Z" fill="#f6f1e7"/>';
 const c=$('sn'),g=c.getContext('2d'),F=Array.from({length:70},()=>[Math.random(),Math.random(),Math.random()*1.8+.5]);
 (function snow(){c.width=innerWidth;c.height=innerHeight;g.fillStyle='#d9cfb8aa';F.forEach(f=>{f[1]=(f[1]+f[2]/3000)%1;g.beginPath();g.arc(f[0]*c.width+Math.sin(f[1]*15)*14,f[1]*c.height,f[2],0,7);g.fill()});requestAnimationFrame(snow)})();
-function start(){letters.sort((a,b)=>a.sent-b.sent);cur()?track():form();setInterval(()=>{track();clock()},1000)}
+function start(){letters.sort((a,b)=>a.sent-b.sent);cur()?track():form();setInterval(()=>{track()},1000)}
 try{const o=indexedDB.open('correoPoloNorte',1);o.onupgradeneeded=()=>o.result.createObjectStore('c',{keyPath:'id'});o.onsuccess=async()=>{db=o.result;letters=await tx('readonly',s=>s.getAll());start()};o.onerror=start}catch(e){start()}
 </script></body></html>
