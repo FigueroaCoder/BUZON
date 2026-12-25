@@ -47,7 +47,7 @@ async function send(){$('go').disabled=true;const l={id:'PN-'+Date.now().toStrin
  $('fly').style.display='grid';[392,494,587,784,988].forEach((f,i)=>tone(f,1.2,i*.5));
  try{await tx('readwrite',s=>s.put(l))}catch(e){alert('La carta se mostrará, pero el navegador no pudo guardarla.')}
  letters.push(l);unshare();setTimeout(()=>{$('fly').style.display='none';writing=false;last=0;chime();track();$('app').scrollIntoView()},4200)}
-function track(){if(writing||!cur())return;const l=cur(),S=steps(l),now=sim??Date.now(),n=S.length;if(n===last)return;if(last&&n>last)chime();last=n;
+function track(){if(writing||!cur())return;const l=cur(),S=steps(l),now=Date.now(),n=S.length;if(n===last)return;if(last&&n>last)chime();last=n;
  const fm=t=>new Date(t).toLocaleString('es-MX',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
  $('app').innerHTML=`<div class="up" style="color:#8a7445">Guía ${l.id}</div><h2>Entregada</h2><p>Su carta ya fue entregada a Santa Claus.<small>${esc(l.who)} · ${esc(l.name)}</small></p><div class="ind"><h3>Siguientes indicaciones</h3><p><b>1.</b> Inicie con los que dicen <b>Areli</b>.</p><p><b>2.</b> Después, decida entre los <b>ABC</b>, empezando por <b>1ABC</b>, o los <b>Areli con números</b>, en sucesión según corresponda.</p><p><b>3.</b> Al final, abra el de <b>Areli Final</b>.</p></div><ol>${S.map((x,i)=>`<li class="${i<n?'ok':''} ${i==n-1?'now':''}"><b>${x[0]}</b><small>${x[1]<=now?fm(x[1]):'Completado'}</small></li>`).join('')}</ol><button id="share">Compartir rastreo</button> <button id="new">Enviar otra carta</button>`;
  $('share').onclick=share;
